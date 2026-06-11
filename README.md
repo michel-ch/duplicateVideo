@@ -93,6 +93,26 @@ The most-used call is `POST /api/scan`: handler inserts a `ScanJob` row and sche
 
 ![Request lifecycle](./docs/images/request-lifecycle.png)
 
+### Infrastructure flux views
+
+The data/control flows are catalogued as 43 numbered fluxes (`F1–F43`) across three perimeters (user host, application runtime, persistence & tooling), each grounded in a `file:line` evidence pointer. The master list lives in [`docs/diagrams/infrastructure-flux.md`](docs/diagrams/infrastructure-flux.md); an editable 4-page draw.io version is at [`docs/diagrams/infrastructure-flux.drawio`](docs/diagrams/infrastructure-flux.drawio).
+
+**L0 context** — the three perimeters and the flux bundles between them:
+
+![Flux context](./docs/images/flux-L0-context.png)
+
+**Runtime (user-facing)** — page load, REST polling, WebSocket progress/error stream (F1–F12, F25, F35, F36, F41, F42):
+
+![Runtime flux view](./docs/images/flux-runtime-user.png)
+
+**Scan pipeline** — discovery → cache partition → metadata/thumbnails → pHash/audio FP → compare → sweep (F13–F26, F30):
+
+![Scan pipeline flux view](./docs/images/flux-scan-pipeline.png)
+
+**Ops & lifecycle** — startup recovery, scan control, deletion/undo, Docker mounts and GPU passthrough (F27–F29, F31–F34, F37–F40, F43):
+
+![Ops and lifecycle flux view](./docs/images/flux-ops-lifecycle.png)
+
 ### Key architectural decisions
 
 1. **Cross-scan `file_cache` keyed on `(file_path, file_size, mtime_ns)`** — same identity rsync/git use. Trades one SQL row per video for skipping the entire pipeline on unchanged re-scans; on a clean cache run, the second scan of the same library is dominated by `stat()` calls.

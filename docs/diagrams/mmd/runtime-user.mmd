@@ -1,0 +1,47 @@
+%% runtime-user view — duplicateVideo
+%% Filter of master-flux-table.md: F1-F12, F25, F35, F36, F41, F42
+%% Solid = runtime/primary, dotted = monitoring/config/optional
+flowchart TD
+  subgraph P1[P1 User host]
+    c1[C1 Browser SPA React 19]
+    c2[C2 Vite dev server proxy - dev only]
+  end
+
+  subgraph P2[P2 Application runtime]
+    c5[C5 FastAPI app main.py]
+    c7[C7 Scan router]
+    c8[C8 Duplicates router]
+    c9[C9 Actions router]
+    c11[C11 ConnectionManager WS hub]
+  end
+
+  subgraph P3[P3 Persistence and tooling]
+    c23[C23 thumbnails dir]
+  end
+
+  port_c10[-> see scan-pipeline C10]
+  port_c12[-> see ops-lifecycle C12 F11]
+  port_c13[<- see ops-lifecycle C13 F9]
+
+  c1 -->|F1 dev page load| c2
+  c2 -->|F1 proxy api and thumbnails| c5
+  c1 -->|F2 prod SPA fallback| c5
+  c1 -->|F3 F4 poll scans stats gpu-status| c5
+  c1 -->|F5 browse picker| c7
+  c1 -->|F6 POST scan start or queue| c7
+  c7 -->|F6 BackgroundTask| port_c10
+  c1 -->|F7 WS connect plus replay| c11
+  c1 -->|F10 WS ping pong| c11
+  c11 -->|F8 progress throttled 0.5pct| c1
+  c11 -->|F25 scan complete| c1
+  port_c10 -->|F8 F25 send progress| c11
+  port_c13 -.->|F9 error_log broadcast| c11
+  c1 -->|F11 pause resume stop| c7
+  c7 -->|F11 set asyncio events| port_c12
+  c1 -->|F12 delete scan or clear history| c7
+  c1 -->|group review HTTP| c8
+  c1 -.->|F35 settings GET PUT in-memory| c9
+  c1 -->|F36 GET thumbnails| c5
+  c5 -->|F36 static files| c23
+  c1 -.->|F41 CORS dev origins| c5
+  c1 -.->|F42 WS reconnect 2s backoff| c11

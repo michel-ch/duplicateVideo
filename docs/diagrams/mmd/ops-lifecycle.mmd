@@ -1,0 +1,49 @@
+%% ops-lifecycle view — duplicateVideo
+%% Filter of master-flux-table.md: F9, F11 control side, F27-F29, F31-F34, F37-F40, F43
+%% Solid = primary, dotted = monitoring / optional / scaffolded / bind mounts
+flowchart TD
+  port_api[<- see runtime-user C1 C5 C7 F11 F31-F34]
+  port_c10[<-> see scan-pipeline C10]
+  port_ws[-> see runtime-user C11 F9]
+
+  subgraph P1[P1 User host]
+    c3[C3 User videos tree]
+    c4[C4 duplicate_trash dir]
+    host[Docker host dirs data and thumbnails]
+  end
+
+  subgraph P2[P2 Application runtime]
+    c6[C6 Lifespan startup]
+    c14[C14 gpu_detector GPUInfo singleton]
+    c21[C21 File manager trash undo]
+    c12[C12 scan_control asyncio events]
+    c13[C13 error_log ring buffer 200]
+  end
+
+  subgraph P3[P3 Persistence and tooling]
+    c22[(C22 SQLite DB)]
+    c23[C23 thumbnails dir]
+    c25[C25 NVIDIA GPU optional]
+    c26[C26 media ro mount SCAFFOLDED]
+  end
+
+  c6 -->|F27 init_db create_all plus migrate| c22
+  c6 -->|F28 orphan scans active to stopped| c22
+  c6 -->|F29 detect GPU nvidia-smi ffmpeg probes| c14
+
+  port_api -->|F11 pause resume stop| c12
+  c12 -.->|F11 gate between batches| port_c10
+  port_c10 -.->|F9 per-file failures| c13
+  c13 -.->|F9 broadcast plus replay| port_ws
+  port_c10 -->|F43 queue gate next scan on terminal status| c22
+
+  port_api -->|F31 F33 delete and auto-clean| c21
+  c21 -->|F31 F33 shutil.move to trash| c4
+  c21 -->|F32 os.remove permanent| c3
+  c21 -->|F34 undo restore trash to original| c3
+  c21 -->|F31-F34 deletion logs| c22
+
+  host -.->|F37 bind mount data| c22
+  host -.->|F38 bind mount thumbnails| c23
+  c26 -.->|F39 scaffolded commented out| c3
+  host -.->|F40 NVIDIA passthrough optional| c25

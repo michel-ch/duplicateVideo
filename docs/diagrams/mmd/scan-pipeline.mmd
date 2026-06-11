@@ -1,0 +1,54 @@
+%% scan-pipeline view — duplicateVideo
+%% Filter of master-flux-table.md: F13-F26, F30
+%% Solid = pipeline stage flux, dotted = optional GPU / batch-commit abstraction
+flowchart TD
+  port_start[<- see runtime-user F6 start]
+  port_ws[-> see runtime-user F8 F25 WS]
+
+  subgraph P1[P1 User host]
+    c3[C3 User videos tree]
+  end
+
+  subgraph P2[P2 Application runtime]
+    c10[C10 run_scan_pipeline BackgroundTask]
+    c15[C15 Scanner discovery and head-tail hash]
+    c16[C16 Metadata service ffprobe wrapper]
+    c17[C17 Hasher and thumbnailer]
+    c18[C18 Audio fingerprint]
+    c19[C19 Comparator union-find FAISS]
+    c20[C20 Quality scorer]
+  end
+
+  subgraph P3[P3 Persistence and tooling]
+    c22[(C22 SQLite DB)]
+    c23[C23 thumbnails dir]
+    c24[C24 ffmpeg ffprobe subprocess]
+    c25[C25 NVIDIA GPU optional]
+  end
+
+  port_start --> c10
+  c10 -->|F13 discover walk| c15
+  c15 -->|F13 os.walk read| c3
+  c15 -->|F15 head tail blake2b 64KiB| c3
+  c10 -->|F14 cache lookup 500-path chunks| c22
+  c10 -->|F16 metadata misses only| c16
+  c16 -->|F16 ffprobe| c24
+  c10 -->|F17 F20 thumbnails and pHash| c17
+  c17 -->|F17 thumbnail extract| c24
+  c24 -->|F17 JPG write| c23
+  c17 -->|F20 frame extract PHASH_VERSION 3| c24
+  c24 -.->|F18 hwaccel cuda optional| c25
+  c10 -->|F21 aggregate hash flush per 256| c22
+  c10 -->|F22 audio FP middle 60s| c18
+  c18 -->|F22 PCM pipe AUDIO_FP_VERSION 2| c24
+  c10 -->|F23 compare in-proc| c19
+  c19 -->|F24 rank groups| c20
+  c20 -->|F24 save groups and scores| c22
+  c10 -.->|F30 crash-safe batch commits F15 F16 F20 F21 F22| c22
+  c10 -->|F26 end-of-scan stale cache sweep| c22
+  c10 -->|F25 complete| port_ws
+
+  noteF19[F19 byte-identical fast-path clustering is in-memory inside C10 - no IO]
+  noteF23[F23 duration grouping pHash union-find audio fallback - FAISS prescreen for groups of 16 plus]
+  noteF19 -.- c10
+  noteF23 -.- c19
