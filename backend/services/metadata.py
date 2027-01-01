@@ -20,8 +20,7 @@ def _extract_metadata_sync(file_path: str) -> Dict[str, Any]:
             "-v", "quiet",
             "-print_format", "json",
             "-show_format",
-            "-show_streams",
-            "-show_entries", "stream_side_data=rotation",
+            "-show_streams",  # includes the side data, where the rotation is
             str(file_path)
         ]
 

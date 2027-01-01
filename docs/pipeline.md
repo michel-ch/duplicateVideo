@@ -46,7 +46,7 @@ See [`research/caching-incremental.md`](research/caching-incremental.md) for the
 
 Runs only on cache misses. Three operations are co-located here because they all need to touch the file once:
 
-1. `extract_metadata(file_path)` runs ffprobe with `-show_format -show_streams -show_entries stream_side_data=rotation`. Parses the JSON into duration, dimensions, bitrate, codecs, FPS, audio channels, sample rate, **SAR** (sample aspect ratio), and **rotation**.
+1. `extract_metadata(file_path)` runs ffprobe with `-show_format -show_streams`. Parses the JSON into duration, dimensions, bitrate, codecs, FPS, audio channels, sample rate, **SAR** (sample aspect ratio), and **rotation**.
 2. `extract_thumbnail(file_path, output, duration, codec)` extracts a single JPEG from the middle of the video using GPU decoding when available.
 3. `compute_head_tail_hash(file_path, file_size)` reads the first 64 KiB and last 64 KiB and returns an 8-byte blake2b digest. Runs off-event-loop via `asyncio.to_thread`. ~1 ms per file on SSD; used by stage 2.5 for the byte-identical fast-path.
 
