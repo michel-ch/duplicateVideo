@@ -73,11 +73,11 @@ that shows the flux (evidence pointers are kept here only).
 
 **F1** — Dev page load: browser loads the SPA from Vite :3000, which proxies /api and /thumbnails to FastAPI :9000 (HTTP). Runtime, C1→C2→C5, per page load in dev. (evidence: frontend/vite.config.ts:10,15)
 
-**F2** — Prod page load: FastAPI serves frontend/dist via StaticFiles with SPA fallback on :9000. Runtime, C1→C5, per page load in prod. (evidence: backend/main.py:109-125)
+**F2** — Prod page load: FastAPI serves frontend/dist via StaticFiles with SPA fallback on :9000. Runtime, C1→C5, per page load in prod. (evidence: backend/main.py:117-133)
 
 **F3** — Dashboard polls /api/scans + /api/stats every 1.5 s for structural changes (HTTP/JSON). Runtime, C1→C5, every 1.5 s while the Dashboard is open. (evidence: frontend/src/pages/Dashboard.tsx:100-103)
 
-**F4** — GPU status fetched once on mount via GET /api/gpu-status. Runtime, C1→C5, once per Dashboard mount. (evidence: backend/main.py:132-147)
+**F4** — GPU status fetched once on mount via GET /api/gpu-status. Runtime, C1→C5, once per Dashboard mount. (evidence: backend/main.py:140-155)
 
 **F5** — Filesystem picker calls GET /api/browse to list directories. Runtime, C1→C5(C7), on user interaction. (evidence: backend/api/scan.py:1281-1325)
 
@@ -103,9 +103,9 @@ that shows the flux (evidence pointers are kept here only).
 
 **F16** — ffprobe metadata for cache misses only; committed per batch. Runtime, C10→C24 then →C22, subprocess, per miss (stage 2). (evidence: backend/services/metadata.py:13-46; backend/api/scan.py:424-463)
 
-**F17** — Thumbnail extraction via ffmpeg, JPG written to thumbnails/. Runtime, C10→C24→C23, subprocess+FS, per miss (stage 2). (evidence: backend/services/hasher.py:557-643; backend/main.py:101-105)
+**F17** — Thumbnail extraction via ffmpeg, JPG written to thumbnails/. Runtime, C10→C24→C23, subprocess+FS, per miss (stage 2). (evidence: backend/services/hasher.py:557-643; backend/main.py:110-113)
 
-**F18** — Optional GPU decode (-hwaccel cuda / CUVID) when an NVIDIA GPU is detected. Runtime, C24↔C25, CUDA/NVDEC, per ffmpeg invocation when available. (evidence: backend/services/hasher.py:228-264; docker-compose.yml:17-30)
+**F18** — Optional GPU decode (-hwaccel cuda / CUVID) when an NVIDIA GPU is detected. Runtime, C24↔C25, CUDA/NVDEC, per ffmpeg invocation when available. (evidence: backend/services/hasher.py:228-264; docker-compose.yml:18-31)
 
 **F19** — Byte-identical fast-path: videos sharing (file_size, head_tail_xxh3) cluster in-memory; followers inherit the representative's outputs. Runtime, inside C10, no I/O edge (stage 2.5). (evidence: backend/api/scan.py:484-511)
 
@@ -123,15 +123,15 @@ that shows the flux (evidence pointers are kept here only).
 
 **F26** — End-of-scan sweep DELETEs stale file_cache rows under the scanned root. Data, C10→C22, SQL, once per successful scan. (evidence: backend/api/scan.py:920-933)
 
-**F27** — Lifespan init_db: create_all + idempotent ALTER TABLE column migration. Data, C6→C22, SQL DDL, once per process start. (evidence: backend/main.py:66-77; backend/models/database.py:19-55)
+**F27** — Lifespan init_db: create_all + idempotent ALTER TABLE column migration. Data, C6→C22, SQL DDL, once per process start. (evidence: backend/main.py:70-81; backend/models/database.py:19-55)
 
-**F28** — Lifespan orphan recovery flips active ScanJobs to stopped after a crash. Data, C6→C22, SQL, once per process start. (evidence: backend/main.py:37-62)
+**F28** — Lifespan orphan recovery flips active ScanJobs to stopped after a crash. Data, C6→C22, SQL, once per process start. (evidence: backend/main.py:41-66)
 
-**F29** — Lifespan GPU detection probes nvidia-smi/ffmpeg once; result cached in GPUInfo singleton. Runtime, C6→C14, subprocess probes, once per process start. (evidence: backend/main.py:71-76)
+**F29** — Lifespan GPU detection probes nvidia-smi/ffmpeg once; result cached in GPUInfo singleton. Runtime, C6→C14, subprocess probes, once per process start. (evidence: backend/main.py:75-80)
 
 **F30** — Crash-safe batch commits: F15/F16/F20/F21/F22 each commit per batch so a hard kill loses at most one batch. Data, C10→C22, SQL, per batch (abstraction over the per-stage writes). (evidence: backend/api/scan.py:269-270,463,618,696,817)
 
-**F31** — Delete-to-trash: shutil.move into per-root .duplicate_trash/, logged in deletion_logs. Data, C1→C5→C21→C3/C4→C22, HTTP+FS+SQL, on user action. (evidence: backend/api/actions.py:25-75; backend/services/file_manager.py:29-60)
+**F31** — Delete-to-trash: shutil.move into per-root .duplicate_trash/, logged in deletion_logs. Data, C1→C5→C21→C3/C4→C22, HTTP+FS+SQL, on user action. (evidence: backend/api/actions.py:25-75; backend/services/file_manager.py:25-56)
 
 **F32** — Permanent delete: os.remove, no trash copy. Data, C1→C5→C21→C3→C22, HTTP+FS+SQL, on user action. (evidence: backend/api/actions.py:43-44)
 
@@ -141,7 +141,7 @@ that shows the flux (evidence pointers are kept here only).
 
 **F35** — Settings GET/PUT mutate in-memory config only (not persisted to .env). Secrets-config, C1→C5, HTTP, on user action. (evidence: backend/api/actions.py:223-273)
 
-**F36** — Thumbnails served as static files at /thumbnails/*. Runtime, C1→C5→C23, HTTP, per thumbnail render. (evidence: backend/main.py:101-105)
+**F36** — Thumbnails served as static files at /thumbnails/*. Runtime, C1→C5→C23, HTTP, per thumbnail render. (evidence: backend/main.py:110-113)
 
 **F37** — Docker bind mount ./data to the SQLite DB file. Data, host↔C22, bind mount, constant while the container runs. (evidence: docker-compose.yml:8,10)
 
@@ -149,9 +149,9 @@ that shows the flux (evidence pointers are kept here only).
 
 **F39** — /media:ro mount: SCAFFOLDED, commented out in docker-compose.yml. Data, C26→C3, bind mount, not wired — kept on the diagram as a marked vestige. (evidence: docker-compose.yml:12-13)
 
-**F40** — Optional NVIDIA device passthrough (driver/runtime) into the container. Runtime, host→C25, device passthrough, constant when enabled. (evidence: docker-compose.yml:6-7,17-30; Dockerfile:11)
+**F40** — Optional NVIDIA device passthrough (driver/runtime) into the container. Runtime, host→C25, device passthrough, constant when enabled. (evidence: docker-compose.yml:6-7,18-31; Dockerfile:11)
 
-**F41** — CORS middleware allows dev origins :3000/:5173. Secrets-config, C1→C5, HTTP preflight, per cross-origin request in dev. (evidence: backend/main.py:88-94)
+**F41** — CORS middleware allows dev origins :3000/:5173. Secrets-config, C1→C5, HTTP preflight, per cross-origin request in dev. (evidence: backend/main.py:92-98)
 
 **F42** — Frontend WS auto-reconnect with 2 s backoff. Runtime, inside C1, WS, on socket loss. (evidence: frontend/src/hooks/useWebSocket.ts:63-71)
 

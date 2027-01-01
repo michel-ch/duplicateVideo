@@ -76,7 +76,15 @@ See [quality-scoring.md](quality-scoring.md).
 
 | Key | Default | Effect |
 |---|---|---|
-| `PROTECTED_PATHS` | `[]` | Files inside any of these absolute paths cannot be deleted. The check is in `file_manager.py:is_protected_path` using `Path.resolve()` prefix matching. |
+| `PROTECTED_PATHS` | `[]` | Files inside any of these absolute paths cannot be deleted. The check is in `file_manager.py:is_protected_path`. Protecting `/videos` does not protect `/videos2`. |
+
+### Allowed origins
+
+| Key | Default | Effect |
+|---|---|---|
+| `ALLOWED_ORIGINS` | `["http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:3000"]` | Websites that may call the API besides the app itself, as `scheme://host[:port]` without a trailing slash. Requests from any other website get a `403`. Their host names are also the only ones the app answers to next to `localhost` and `127.0.0.1`; others get a `400`. |
+
+A value in `.env` replaces the default list. Add an address here when the app is behind a [reverse proxy](deployment.md#reverse-proxy) or the Vite dev server uses another port.
 
 ### Tools
 
@@ -106,6 +114,7 @@ Booleans, lists, and dicts are parsed by Pydantic. Lists must be valid JSON synt
 - **`HASH_SIMILARITY_THRESHOLD`, `DURATION_TOLERANCE_SECONDS`, `KEY_FRAMES_COUNT`** — only affect **new scans**. Existing duplicate groups don't recompute.
 - **Quality weights and codec scores** — only affect **new scans**. Existing `quality_score` columns keep their old values.
 - **`PROTECTED_PATHS`** — checked at deletion time; takes effect immediately.
+- **`ALLOWED_ORIGINS`** — read at startup. **Restart required.** Not editable through the API.
 - **`VIDEO_EXTENSIONS`** — checked during stage 1 of each scan.
 - **`GPU_ENABLED`** — read at startup. **Restart required** for changes to take effect.
 - **`MAX_CONCURRENT_FFMPEG` / `GPU_MAX_CONCURRENT`** — read at the start of each scan.

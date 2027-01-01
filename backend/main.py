@@ -3,8 +3,10 @@
 import os
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
 
@@ -26,6 +28,8 @@ from models.database import init_db, async_session, ScanJob
 from api.scan import router as scan_router
 from api.duplicates import router as duplicates_router
 from api.actions import router as actions_router
+from config import settings
+from security import ForeignSiteGuard, allowed_hosts, resolve_inside
 from services.gpu_detector import detect_gpu, get_gpu_info
 
 
@@ -87,11 +91,16 @@ app = FastAPI(
 # CORS - allow frontend dev server
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:3000"],
+    allow_origins=settings.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# The last middleware added runs first. The host check must come before the guard, which trusts Host:
+# otherwise a site could point its own domain name at this computer and pass as the app itself.
+app.add_middleware(ForeignSiteGuard, allowed_origins=settings.ALLOWED_ORIGINS)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts(settings.ALLOWED_ORIGINS))
 
 # API routes
 app.include_router(scan_router, prefix="/api", tags=["Scan"])
@@ -99,7 +108,6 @@ app.include_router(duplicates_router, prefix="/api", tags=["Duplicates"])
 app.include_router(actions_router, prefix="/api", tags=["Actions"])
 
 # Serve thumbnails as static files
-from config import settings
 thumbnails_dir = os.path.join(os.getcwd(), settings.THUMBNAILS_DIR)
 os.makedirs(thumbnails_dir, exist_ok=True)
 app.mount("/thumbnails", StaticFiles(directory=thumbnails_dir), name="thumbnails")
@@ -112,6 +120,8 @@ if os.path.isdir(frontend_dist):
 
     from fastapi.responses import FileResponse
 
+    dist_root = Path(frontend_dist).resolve()
+
     @app.get("/")
     async def serve_frontend():
         return FileResponse(os.path.join(frontend_dist, "index.html"))
@@ -119,10 +129,8 @@ if os.path.isdir(frontend_dist):
     @app.get("/{full_path:path}")
     async def serve_frontend_fallback(full_path: str):
         """SPA fallback - serve index.html for client-side routes."""
-        file_path = os.path.join(frontend_dist, full_path)
-        if os.path.isfile(file_path):
-            return FileResponse(file_path)
-        return FileResponse(os.path.join(frontend_dist, "index.html"))
+        file_path = resolve_inside(dist_root, full_path)
+        return FileResponse(file_path or os.path.join(frontend_dist, "index.html"))
 else:
     @app.get("/")
     async def root():

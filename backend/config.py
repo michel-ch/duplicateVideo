@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     # Protected paths
     PROTECTED_PATHS: List[str] = []
 
+    # Websites allowed to call the API besides the app itself (the Vite dev server by default).
+    # Their host names are also the only ones the app answers to, next to localhost.
+    ALLOWED_ORIGINS: List[str] = [
+        "http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:3000"
+    ]
+
     # FFprobe path
     FFPROBE_PATH: str = "ffprobe"
 
