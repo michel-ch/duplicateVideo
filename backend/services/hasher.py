@@ -105,7 +105,7 @@ def _get_video_info(file_path: str) -> dict:
             "-select_streams", "v:0",
             "-show_entries",
             "stream=width,height,sample_aspect_ratio,display_aspect_ratio",
-            "-show_entries", "stream_side_data=rotation",
+            "-show_entries", "stream_side_data_list",  # rotation; ffprobe 4.4 has no "stream_side_data"
             "-show_entries", "stream_tags=rotate",
             "-of", "json",
             str(file_path),

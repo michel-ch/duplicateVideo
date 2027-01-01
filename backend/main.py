@@ -102,10 +102,29 @@ app.add_middleware(
 app.add_middleware(ForeignSiteGuard, allowed_origins=settings.ALLOWED_ORIGINS)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts(settings.ALLOWED_ORIGINS))
 
-# API routes
+# API routes. Declare them all before the frontend fallback below, which answers any other GET path.
 app.include_router(scan_router, prefix="/api", tags=["Scan"])
 app.include_router(duplicates_router, prefix="/api", tags=["Duplicates"])
 app.include_router(actions_router, prefix="/api", tags=["Actions"])
+
+
+@app.get("/api/gpu-status")
+async def gpu_status():
+    """Return detected GPU capabilities and acceleration status."""
+    gpu = get_gpu_info()
+    return {
+        "gpu_available": gpu.available,
+        "gpu_name": gpu.gpu_name,
+        "driver_version": gpu.driver_version,
+        "vram_total_mb": gpu.vram_total_mb,
+        "vram_free_mb": gpu.vram_free_mb,
+        "hwaccel_supported": gpu.hwaccel_supported,
+        "cuvid_decoders": gpu.cuvid_decoders,
+        "cuda_filters": gpu.cuda_filters,
+        "nvenc_encoders": gpu.nvenc_encoders,
+        "acceleration_active": gpu.available and gpu.hwaccel_supported,
+    }
+
 
 # Serve thumbnails as static files
 thumbnails_dir = os.path.join(os.getcwd(), settings.THUMBNAILS_DIR)
@@ -135,22 +154,3 @@ else:
     @app.get("/")
     async def root():
         return {"message": "Duplicate Video Detector API", "version": "1.0.0"}
-
-
-@app.get("/api/gpu-status")
-async def gpu_status():
-    """Return detected GPU capabilities and acceleration status."""
-    gpu = get_gpu_info()
-    return {
-        "gpu_available": gpu.available,
-        "gpu_name": gpu.gpu_name,
-        "driver_version": gpu.driver_version,
-        "vram_total_mb": gpu.vram_total_mb,
-        "vram_free_mb": gpu.vram_free_mb,
-        "hwaccel_supported": gpu.hwaccel_supported,
-        "cuvid_decoders": gpu.cuvid_decoders,
-        "cuda_filters": gpu.cuda_filters,
-        "nvenc_encoders": gpu.nvenc_encoders,
-        "acceleration_active": gpu.available and gpu.hwaccel_supported,
-    }
-
