@@ -17,7 +17,7 @@ cd ../backend
 python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
-python -m uvicorn main:app --host 0.0.0.0 --port 9000
+python -m uvicorn main:app --host 127.0.0.1 --port 9000
 ```
 
 Open http://localhost:9000 — the same port serves API, thumbnails, and the SPA. Hard-refresh on `/duplicates/42` works because of the `serve_frontend_fallback` catch-all in [`backend/main.py`](../backend/main.py).
@@ -72,6 +72,10 @@ server {
     listen 443 ssl;
     server_name viddup.example.com;
 
+    # The app has no login of its own. Create the file with: htpasswd -c /etc/nginx/viddup.htpasswd <user>
+    auth_basic           "Duplicate Video Detector";
+    auth_basic_user_file /etc/nginx/viddup.htpasswd;
+
     location / {
         proxy_pass http://127.0.0.1:9000;
         proxy_http_version 1.1;
@@ -81,6 +85,13 @@ server {
         proxy_read_timeout 600s;     # long scans send WS messages over hours
     }
 }
+```
+
+Then allow that address in the app, or it answers `400 Invalid host header`:
+
+```ini
+# backend/.env
+ALLOWED_ORIGINS=["https://viddup.example.com"]
 ```
 
 The `proxy_read_timeout` of 600s is important — a default 60s read timeout will silently drop idle WS connections, and the frontend will keep reconnecting. The throttled progress messages (≥ 0.5% increments) can occasionally be more than 60s apart on huge scans of small files where individual batches don't shift the percentage much.
@@ -97,13 +108,21 @@ If you delete the DB, the thumbnails become orphaned (no row references them). T
 
 ## Authentication
 
-There is **none**. This is a single-user local app. If exposing on the network:
+There is **none**. This is a single-user local app that can delete files anywhere the process can reach, so it is closed by default:
 
-- Bind only to localhost (`--host 127.0.0.1`) and reach via SSH tunnel, **or**
-- Add basic auth at the reverse proxy layer, **or**
-- Run on a private network only.
+| Protection | Where |
+|---|---|
+| Listens on `127.0.0.1` only | `start.bat`, the commands above, `ports` in `docker-compose.yml` |
+| Refuses requests and WebSockets sent by other websites (`403`) | `ForeignSiteGuard` in `security.py` |
+| Answers only to known host names (`400`) | `TrustedHostMiddleware` in `main.py` |
+| Runs as uid 1000, not root | `Dockerfile` |
 
-The application has the ability to delete files anywhere on the filesystem the process can reach. **Do not expose it publicly.**
+To use it from another device, keep it on `127.0.0.1` and either:
+
+- reach it through an SSH tunnel (`ssh -L 9000:127.0.0.1:9000 <computer>`, then http://localhost:9000), **or**
+- put a reverse proxy with a login in front, as [above](#reverse-proxy).
+
+**Do not use `--host 0.0.0.0`**: everyone on the network could then delete your files.
 
 ## Logs
 
@@ -132,6 +151,7 @@ For Docker:
 
 ```bash
 docker compose down
+sudo chown -R 1000 data thumbnails   # Linux, once: older versions wrote these folders as root
 docker compose up --build -d
 ```
 

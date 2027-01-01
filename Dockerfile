@@ -40,7 +40,10 @@ COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 
 # Create directories for runtime data (DATABASE_URL is ./data/... resolved
 # from WORKDIR /app/backend, and docker-compose mounts ./data here too).
-RUN mkdir -p /app/backend/thumbnails /app/backend/data
+# The app deletes files, so it runs as a normal user (uid 1000) and not as root.
+RUN useradd --uid 1000 --create-home app \
+    && mkdir -p /app/backend/thumbnails /app/backend/data \
+    && chown app /app/backend/thumbnails /app/backend/data
 
 # Set working directory to backend for uvicorn
 WORKDIR /app/backend
@@ -49,6 +52,10 @@ ENV PYTHONUNBUFFERED=1
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=all
 
+USER app
+
 EXPOSE 9000
 
+# 0.0.0.0 is needed to reach the app from outside the container.
+# docker-compose.yml publishes the port on this computer only.
 CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "9000"]

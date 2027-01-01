@@ -7,7 +7,7 @@ How to run, debug, and extend the codebase.
 ### Quick start (Windows)
 
 Double-click `start.bat`. Two terminal windows open:
-- Backend: `python -m uvicorn main:app --host 0.0.0.0 --port 9000 --reload`
+- Backend: `python -m uvicorn main:app --host 127.0.0.1 --port 9000 --reload`
 - Frontend: `npm run dev -- --port 3000`
 
 ### Manual
@@ -19,7 +19,7 @@ python -m venv venv
 .\venv\Scripts\activate          # Windows
 # source venv/bin/activate       # Mac/Linux
 pip install -r requirements.txt
-python -m uvicorn main:app --reload --host 0.0.0.0 --port 9000
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 9000
 
 # Frontend (another terminal)
 cd frontend
@@ -27,7 +27,7 @@ npm install
 npm run dev -- --port 3000
 ```
 
-Backend serves at http://localhost:9000, frontend at http://localhost:3000. The Vite proxy forwards `/api` and `/thumbnails` to the backend, so the frontend always uses relative URLs.
+Backend serves at http://localhost:9000, frontend at http://localhost:3000. The Vite proxy forwards `/api` and `/thumbnails` to the backend, so the frontend always uses relative URLs. The backend accepts the dev server on ports 3000 and 5173 only; for another port, add it to [`ALLOWED_ORIGINS`](configuration.md#allowed-origins).
 
 ### Prerequisites
 
@@ -35,6 +35,16 @@ Backend serves at http://localhost:9000, frontend at http://localhost:3000. The 
 - **Node.js 18+**
 - **FFmpeg** + **ffprobe** on PATH. On Windows: `choco install ffmpeg`.
 - (Optional) **NVIDIA GPU + CUDA-built FFmpeg** for hardware acceleration. Standard `choco install ffmpeg` includes CUVID support.
+
+## Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use a temporary database and never touch your own. Put a new check on who may call the app in `tests/test_security.py`.
 
 ## Diagnostics
 
