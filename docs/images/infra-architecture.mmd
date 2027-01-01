@@ -32,4 +32,4 @@ graph TD
     Runtime --> Container
     Devs --> Container
 
-    Container -->|EXPOSE 9000<br/>ports: 9000:9000| Browser(["Browser<br/>http://host:9000"])
+    Container -->|EXPOSE 9000<br/>ports: 127.0.0.1:9000:9000| Browser(["Browser on the same computer<br/>http://localhost:9000"])

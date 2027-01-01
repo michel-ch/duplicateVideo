@@ -14,7 +14,7 @@ Full design and operational docs live under [`docs/`](docs/) — start at [`docs
 |----------------|---------------------------------------------------------------------|
 | Database       | SQLite 3 (via `aiosqlite` async driver, WAL journaling)             |
 | ORM            | SQLAlchemy 2.0 async + Pydantic v2 schemas                          |
-| Backend        | Python 3.10+, FastAPI 0.104, uvicorn `[standard]`                   |
+| Backend        | Python 3.11+, FastAPI 0.170, uvicorn `[standard]`                   |
 | Frontend       | React 19, Vite 7, React Router 7, TypeScript (strict)               |
 | Real-time      | FastAPI native WebSocket (`/api/scan/{id}/ws`)                      |
 | Auth           | None — single-user local app                                        |
@@ -126,14 +126,24 @@ The data/control flows are catalogued as 43 numbered fluxes (`F1–F43`) across 
 
 ### What is not yet documented
 
-- **CI/CD** — no `.github/workflows/`, `.gitlab-ci.yml`, or other pipeline config detected. To document a pipeline, add the config file and re-run the autodoc workflow; the deployment diagram already covers the runtime side.
-- **Authentication flow** — intentionally absent (single-user local app). If you expose the service beyond localhost, reverse-proxy auth (basic auth at nginx / Caddy) is the documented workaround in [`docs/deployment.md`](docs/deployment.md).
+- **CI/CD** — [`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs the backend tests on every pull request. There is no deployment pipeline.
+- **Authentication flow** — intentionally absent (single-user local app). The app accepts requests only from this computer and from its own pages. To use it from another device, put a reverse proxy with a login in front: see [`docs/deployment.md`](docs/deployment.md#authentication).
 - **Cache flowchart (read/write paths)** — there is no separate cache layer (Redis/Memcached) to diagram; the `file_cache` table is covered by the ER diagram and the request-lifecycle sequence above.
 - **CDN / load balancer / API gateway** — the production layout is single-process (one uvicorn behind a reverse proxy at most). If you front it with a CDN or LB, extend the full-stack architecture diagram with those nodes.
 
+## Security
+
+The app has no login and can delete files, so it only works on the computer it runs on:
+
+- it listens on `127.0.0.1`, not on the network
+- it refuses requests and WebSockets sent by other websites open in the same browser
+- it answers only to `localhost`, `127.0.0.1` and the hosts in [`ALLOWED_ORIGINS`](docs/configuration.md#allowed-origins)
+
+Versions before January 2027 did none of this, and let anyone on the same network read files from the computer. **Update if you run one.**
+
 ## Prerequisites
 
-- **Python 3.10+**
+- **Python 3.11+**
 - **Node.js 18+**
 - **FFmpeg** (must be installed and in PATH)
 
@@ -186,7 +196,7 @@ python -m venv venv
 pip install -r requirements.txt
 
 # Start the API server
-uvicorn main:app --reload --host 0.0.0.0 --port 9000
+uvicorn main:app --reload --host 127.0.0.1 --port 9000
 ```
 
 **Frontend:**
@@ -206,6 +216,9 @@ Multi-stage build packages the React frontend into a CUDA-enabled FastAPI image;
 ```bash
 # Edit docker-compose.yml first to mount your media directory:
 #   - /path/to/your/videos:/media:ro
+
+# The container runs as uid 1000, which must be able to write here (Linux only):
+mkdir -p data thumbnails && sudo chown -R 1000 data thumbnails
 
 docker compose up --build
 ```
@@ -263,6 +276,7 @@ Once the backend is running, visit **http://localhost:9000/docs** for the intera
 ├── backend/
 │   ├── main.py                    # FastAPI app entry point
 │   ├── config.py                  # Settings & configuration
+│   ├── security.py                # Who may call the app: host, origin and file path checks
 │   ├── models/
 │   │   ├── database.py            # SQLAlchemy models & DB setup
 │   │   └── schemas.py             # Pydantic schemas
@@ -283,7 +297,8 @@ Once the backend is running, visit **http://localhost:9000/docs** for the intera
 │   │   ├── actions.py            # Delete/clean/stats/history endpoints
 │   │   └── websocket.py          # WebSocket connection manager
 │   ├── diagnose_pair.py           # CLI: trace duplicate detection for two specific files
-│   └── requirements.txt
+│   ├── tests/                     # pytest
+│   └── requirements.txt           # requirements-dev.txt adds the test tools
 ├── frontend/
 │   ├── src/
 │   │   ├── App.tsx               # Root with routing & sidebar

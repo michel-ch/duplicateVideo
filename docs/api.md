@@ -264,19 +264,15 @@ FastAPI's standard envelope:
 
 The frontend's `services/api.ts:request` extracts `.detail` and re-throws as a JS Error with that message.
 
-## CORS
+## Who can call the API
 
-Configured in `main.py`:
+There is no login. Three checks run before every route, in this order:
 
-```python
-allow_origins = [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:3000",
-]
-```
+1. **Host** — the `Host` header must be `localhost`, `127.0.0.1` or the host of an allowed origin. Otherwise `400`.
+2. **Origin** — a request or WebSocket that a browser sends for another website is refused with `403`. The same port on the same host is the app itself and always passes.
+3. **CORS** — lets the Vite dev server read the answers. Not used in production, where the frontend has the same origin.
 
-Not used in production (frontend served from same origin), but allows dev with the Vite dev server.
+Allowed origins are set by [`ALLOWED_ORIGINS`](configuration.md#allowed-origins). Clients that are not browsers, such as `curl`, send no `Origin` and need no change.
 
 ## Filtered access logs
 

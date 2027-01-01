@@ -18,12 +18,8 @@ def get_trash_dir(root_path: str) -> str:
 
 def is_protected_path(file_path: str) -> bool:
     """Check if a file is in a protected directory."""
-    abs_path = str(Path(file_path).resolve())
-    for protected in settings.PROTECTED_PATHS:
-        protected_abs = str(Path(protected).resolve())
-        if abs_path.startswith(protected_abs):
-            return True
-    return False
+    abs_path = Path(file_path).resolve()
+    return any(abs_path.is_relative_to(Path(protected).resolve()) for protected in settings.PROTECTED_PATHS)
 
 
 def move_to_trash(file_path: str, scan_root: str) -> Tuple[bool, str, Optional[str]]:
