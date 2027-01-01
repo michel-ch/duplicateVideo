@@ -73,11 +73,11 @@ that shows the flux (evidence pointers are kept here only).
 
 **F1** — Dev page load: browser loads the SPA from Vite :3000, which proxies /api and /thumbnails to FastAPI :9000 (HTTP). Runtime, C1→C2→C5, per page load in dev. (evidence: frontend/vite.config.ts:10,15)
 
-**F2** — Prod page load: FastAPI serves frontend/dist via StaticFiles with SPA fallback on :9000. Runtime, C1→C5, per page load in prod. (evidence: backend/main.py:117-133)
+**F2** — Prod page load: FastAPI serves frontend/dist via StaticFiles with SPA fallback on :9000. Runtime, C1→C5, per page load in prod. (evidence: backend/main.py:136-152)
 
 **F3** — Dashboard polls /api/scans + /api/stats every 1.5 s for structural changes (HTTP/JSON). Runtime, C1→C5, every 1.5 s while the Dashboard is open. (evidence: frontend/src/pages/Dashboard.tsx:100-103)
 
-**F4** — GPU status fetched once on mount via GET /api/gpu-status. Runtime, C1→C5, once per Dashboard mount. (evidence: backend/main.py:140-155)
+**F4** — GPU status fetched once on mount via GET /api/gpu-status. Runtime, C1→C5, once per Dashboard mount. (evidence: backend/main.py:111-126)
 
 **F5** — Filesystem picker calls GET /api/browse to list directories. Runtime, C1→C5(C7), on user interaction. (evidence: backend/api/scan.py:1281-1325)
 
@@ -103,7 +103,7 @@ that shows the flux (evidence pointers are kept here only).
 
 **F16** — ffprobe metadata for cache misses only; committed per batch. Runtime, C10→C24 then →C22, subprocess, per miss (stage 2). (evidence: backend/services/metadata.py:13-46; backend/api/scan.py:424-463)
 
-**F17** — Thumbnail extraction via ffmpeg, JPG written to thumbnails/. Runtime, C10→C24→C23, subprocess+FS, per miss (stage 2). (evidence: backend/services/hasher.py:557-643; backend/main.py:110-113)
+**F17** — Thumbnail extraction via ffmpeg, JPG written to thumbnails/. Runtime, C10→C24→C23, subprocess+FS, per miss (stage 2). (evidence: backend/services/hasher.py:557-643; backend/main.py:129-132)
 
 **F18** — Optional GPU decode (-hwaccel cuda / CUVID) when an NVIDIA GPU is detected. Runtime, C24↔C25, CUDA/NVDEC, per ffmpeg invocation when available. (evidence: backend/services/hasher.py:228-264; docker-compose.yml:18-31)
 
@@ -141,7 +141,7 @@ that shows the flux (evidence pointers are kept here only).
 
 **F35** — Settings GET/PUT mutate in-memory config only (not persisted to .env). Secrets-config, C1→C5, HTTP, on user action. (evidence: backend/api/actions.py:223-273)
 
-**F36** — Thumbnails served as static files at /thumbnails/*. Runtime, C1→C5→C23, HTTP, per thumbnail render. (evidence: backend/main.py:110-113)
+**F36** — Thumbnails served as static files at /thumbnails/*. Runtime, C1→C5→C23, HTTP, per thumbnail render. (evidence: backend/main.py:129-132)
 
 **F37** — Docker bind mount ./data to the SQLite DB file. Data, host↔C22, bind mount, constant while the container runs. (evidence: docker-compose.yml:8,10)
 

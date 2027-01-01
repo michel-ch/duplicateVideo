@@ -56,9 +56,9 @@ Not present (never invent): auth/OIDC, CI/CD, secrets manager, APM/external moni
 | F# | Name | Category | Path | Protocol | Evidence |
 |---|---|---|---|---|---|
 | F1 | SPA page load dev | runtime | C1→C2→C5 | HTTP | frontend/vite.config.ts:10,15 |
-| F2 | SPA page load prod (StaticFiles+SPA fallback) | runtime | C1→C5 | HTTP | backend/main.py:117-133 |
+| F2 | SPA page load prod (StaticFiles+SPA fallback) | runtime | C1→C5 | HTTP | backend/main.py:136-152 |
 | F3 | Dashboard poll /api/scans + /api/stats every 1.5s | runtime | C1→C5 | HTTP/JSON | frontend/src/pages/Dashboard.tsx:100-103 |
-| F4 | GPU status once on mount GET /api/gpu-status | runtime | C1→C5 | HTTP | backend/main.py:140-155 |
+| F4 | GPU status once on mount GET /api/gpu-status | runtime | C1→C5 | HTTP | backend/main.py:111-126 |
 | F5 | Filesystem picker GET /api/browse | runtime | C1→C5 | HTTP | backend/api/scan.py:1281-1325 |
 | F6 | Start/queue scan POST /api/scan | runtime | C1→C5→C10 | HTTP→BackgroundTask | backend/api/scan.py:1010-1036 |
 | F7 | WS connect+replay /api/scan/{id}/ws | runtime | C1→C5 | WS | backend/api/scan.py:1230-1268; frontend/src/hooks/useWebSocket.ts:7,36 |
@@ -71,7 +71,7 @@ Not present (never invent): auth/OIDC, CI/CD, secrets manager, APM/external moni
 | F14 | Cache lookup 500-path chunks | data | C10→C22 | SQL | backend/api/scan.py:198-237 |
 | F15 | Head/tail blake2b 64KiB, commit per 64-file chunk | data | C10→C3, →C22 | FS+SQL | backend/services/scanner.py:19-44; backend/api/scan.py:244-270 |
 | F16 | Metadata ffprobe (misses only), commit per batch | runtime | C10→C24, →C22 | subprocess | backend/services/metadata.py:13-46; backend/api/scan.py:424-463 |
-| F17 | Thumbnail extract | runtime | C10→C24→C23 JPG | subprocess+FS | backend/services/hasher.py:557-643; backend/main.py:110-113 |
+| F17 | Thumbnail extract | runtime | C10→C24→C23 JPG | subprocess+FS | backend/services/hasher.py:557-643; backend/main.py:129-132 |
 | F18 | GPU hwaccel (OPTIONAL) -hwaccel cuda | runtime | C24↔C25 | CUDA/NVDEC | backend/services/hasher.py:228-264; docker-compose.yml:18-31 |
 | F19 | Byte-identical fast-path clustering (in-memory) | runtime | C10 | n/a | backend/api/scan.py:484-511 |
 | F20 | pHash compute stage 3 (PHASH_VERSION=3) | runtime | C10→C24→C22 | subprocess+SQL | backend/services/hasher.py:359-458,498-553; backend/api/scan.py:577-618 |
@@ -90,7 +90,7 @@ Not present (never invent): auth/OIDC, CI/CD, secrets manager, APM/external moni
 | F33 | Auto-clean bulk delete | data | C1→C5→C21+C22 | HTTP+FS+SQL | backend/api/actions.py:78-162 |
 | F34 | Undo deletion (trash→original) | data | C1→C5→C21→C4→C3→C22 | HTTP+FS+SQL | backend/api/actions.py:313-346 |
 | F35 | Settings GET/PUT in-memory only | secrets-config | C1→C5 | HTTP | backend/api/actions.py:223-273 |
-| F36 | Thumbnails served GET /thumbnails/* | runtime | C1→C5→C23 | HTTP | backend/main.py:110-113 |
+| F36 | Thumbnails served GET /thumbnails/* | runtime | C1→C5→C23 | HTTP | backend/main.py:129-132 |
 | F37 | Docker bind mount ./data ↔ C22 | data | host↔C22 | bind mount | docker-compose.yml:8,10 |
 | F38 | Docker bind mount ./thumbnails ↔ C23 | data | host↔C23 | bind mount | docker-compose.yml:11 |
 | F39 | /media:ro mount (SCAFFOLDED, commented) | data | C26→C3 | bind mount | docker-compose.yml:12-13 |
