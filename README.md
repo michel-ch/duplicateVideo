@@ -14,7 +14,7 @@ Full design and operational docs live under [`docs/`](docs/) — start at [`docs
 |----------------|---------------------------------------------------------------------|
 | Database       | SQLite 3 (via `aiosqlite` async driver, WAL journaling)             |
 | ORM            | SQLAlchemy 2.0 async + Pydantic v2 schemas                          |
-| Backend        | Python 3.10+, FastAPI 0.104, uvicorn `[standard]`                   |
+| Backend        | Python 3.11+, FastAPI 0.170, uvicorn `[standard]`                   |
 | Frontend       | React 19, Vite 7, React Router 7, TypeScript (strict)               |
 | Real-time      | FastAPI native WebSocket (`/api/scan/{id}/ws`)                      |
 | Auth           | None — single-user local app                                        |
@@ -133,7 +133,7 @@ The data/control flows are catalogued as 43 numbered fluxes (`F1–F43`) across 
 
 ## Prerequisites
 
-- **Python 3.10+**
+- **Python 3.11+**
 - **Node.js 18+**
 - **FFmpeg** (must be installed and in PATH)
 

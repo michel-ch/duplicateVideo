@@ -31,7 +31,7 @@ Backend serves at http://localhost:9000, frontend at http://localhost:3000. The 
 
 ### Prerequisites
 
-- **Python 3.10+** (3.11 in Docker)
+- **Python 3.11+** (3.11 in Docker)
 - **Node.js 18+**
 - **FFmpeg** + **ffprobe** on PATH. On Windows: `choco install ffmpeg`.
 - (Optional) **NVIDIA GPU + CUDA-built FFmpeg** for hardware acceleration. Standard `choco install ffmpeg` includes CUVID support.

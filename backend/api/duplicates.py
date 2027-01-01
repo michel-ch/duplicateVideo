@@ -21,7 +21,7 @@ router = APIRouter()
 async def list_duplicates(
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
-    sort_by: str = Query("wasted_space", regex="^(wasted_space|similarity|file_count|date)$"),
+    sort_by: str = Query("wasted_space", pattern="^(wasted_space|similarity|file_count|date)$"),
     min_similarity: Optional[float] = None,
     status: Optional[str] = None,
     scan_id: Optional[int] = None,
